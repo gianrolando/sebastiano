@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798732253921,
+      "tag": "0000_tidy_mephisto",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1798732511467,
+      "tag": "0001_futuristic_vampiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798747061650,
+      "tag": "0002_naive_toad_men",
+      "breakpoints": true
+    }
+  ]
+}

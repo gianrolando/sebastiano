@@ -1,0 +1,13 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {selectSource} from '../lib/source-selection.ts';
+import {buildReportPdf} from '../lib/pdf-report.ts';
+import {deepDemoReport,demoChat} from '../lib/sebastiano.ts';
+import {analyzeChat,parseEntries} from '../lib/analytics.ts';
+const font=readFileSync('public/fonts/DejaVuSans.ttf').toString('base64');
+const props={coverage:selectSource(parseEntries(demoChat)).coverage,report:deepDemoReport,analytics:analyzeChat(demoChat),entries:parseEntries(demoChat),isDemo:true,generatedAt:'2026-12-31T12:00:00Z',tone:'pungente'};
+const artwork={portraitDataUrl:'data:image/jpeg;base64,'+readFileSync('public/sebastiano-publication.jpg').toString('base64')};
+const doc=buildReportPdf(props,font,artwork);const bytes=Buffer.from(doc.output('arraybuffer'));
+assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(doc.getNumberOfPages()>=3);assert.ok(bytes.length>10000);mkdirSync('.sites-runtime',{recursive:true});writeFileSync('.sites-runtime/pdf-demo.pdf',bytes);
+const undated='Anna: Ciao, ci sei?\nLuca: Sì, arrivo.\nAnna: Bene.\nLuca: Perfetto.';const second=buildReportPdf({...props,coverage:selectSource(parseEntries(undated)).coverage,analytics:analyzeChat(undated),entries:parseEntries(undated),report:{headline:'Chat senza date',verdict:'Un estratto breve.',observations:[],awards:[],advice:'Accenti: è, perché, città. [FINE REPORT]',limitations:['Date non disponibili.']}},font,artwork);writeFileSync('.sites-runtime/pdf-undated.pdf',Buffer.from(second.output('arraybuffer')));
+console.log(JSON.stringify({pdfSignatureValid:true,pages:doc.getNumberOfPages(),bytes:bytes.length,undatedPages:second.getNumberOfPages()}));
