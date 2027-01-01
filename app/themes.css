@@ -48,3 +48,6 @@ footer .brand-lockup{--brand-name-size:46px;--brand-epithet-size:21px;--brand-fa
 
 .landing .button.primary{color:#fff}
 .landing-hero .hero-actions .judgment-cta{font-size:1.25rem}
+
+.landing-hero .orbit-text{line-height:1.6;text-wrap:balance}
+@media(min-width:701px){.landing-hero .hero-art{width:100%;max-width:none;padding-inline:0}.landing-hero .portrait-stage{width:100%;max-width:none}.landing .about-monogram{width:100%;max-width:none}}
