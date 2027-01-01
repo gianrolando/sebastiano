@@ -1,3 +1,6 @@
+import {editorialPunctuation,quoteText} from '../lib/editorial.ts';
+import {reportText} from '../lib/report-text.ts';
+import {PUBLICATION_NAME} from '../lib/site.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {demoChat,deepDemoReport} from '../lib/demo.ts';
@@ -76,4 +79,11 @@ test('Caricamento TXT e ZIP: solo testo, niente media e archivio ambiguo respint
  const zip=zipSync({'_chat.txt':strToU8(demoChat),'foto.jpg':new Uint8Array([0,1,2])});assert.equal(await readUpload(new File([zip],'chat.zip')),demoChat);
  await assert.rejects(()=>readUpload(new File([zipSync({'a.txt':strToU8(demoChat),'b.txt':strToU8(demoChat)})],'due.zip')),/più conversazioni/);
  await assert.rejects(()=>readUpload(new File(['errore'],'chat.zip')),/archivio/);
+});
+
+test('Testata del dossier e punteggiatura editoriale: le fonti originali restano intatte',()=>{
+ assert.equal(editorialPunctuation('Scrive «vediamo.»'), 'Scrive «vediamo».');assert.equal(quoteText('Ciao.'),'«Ciao».');
+ const report=enrichReport({headline:'H',verdict:'Dice «vediamo.»',advice:'Parla.',observations:[{title:'T',sourceMessageId:2,comment:'Dice «vediamo.»'}],awards:[]},demoChat);
+ assert.equal(report.verdict,'Dice «vediamo».');assert.equal(report.observations[0].quote,'Per me è indifferente.');
+ assert.ok(reportText({report,analytics:stats(demoChat),entries:parseEntries(demoChat),isDemo:true,tone:'pungente',generatedAt:'2027-01-01'}).startsWith(PUBLICATION_NAME));
 });

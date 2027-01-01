@@ -1,3 +1,4 @@
+import {quoteText} from './editorial';
 import {jsPDF} from 'jspdf';
 import {dateLabel,timeLabel,entryLabel,methods} from './analytics';
 import type {ReportDocument} from './report-text';
@@ -11,12 +12,12 @@ export function buildReportPdf(data:ReportDocument,fontBase64:string,artwork?:Pd
  const {report:r,analytics:a,entries,isDemo,tone,generatedAt}=data;
  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true,putOnlyUsedFonts:true});
  doc.addFileToVFS('DejaVuSans.ttf',fontBase64);doc.addFont('DejaVuSans.ttf','Report','normal');doc.setFont('Report','normal');
- doc.setProperties({title:'Sebastiano — '+r.headline,subject:'Analisi della conversazione',author:'Sebastiano il chiattillo casertano',creator:'Pubblicazione di '+SITE_URL});
+ doc.setProperties({title:PUBLICATION_NAME+' — '+r.headline,subject:'Analisi della conversazione',author:'Sebastiano il chiattillo casertano',creator:'Pubblicazione di '+SITE_URL});
  const M=16,W=178,BOTTOM=278;let y=31,headingCount=0;
  const colors:[number,number,number][]=[[34,99,78],[206,48,73],[150,54,99],[104,84,160],[136,98,0],[183,82,29]];
  const soft:[number,number,number][]=[[228,242,209],[255,233,232],[250,227,238],[238,231,250],[255,241,179],[255,234,214]];
  function font(size:number,color=ink){doc.setFont('Report','normal');doc.setFontSize(size);doc.setTextColor(...color);}
- function header(){if(artwork)doc.addImage(artwork.portraitDataUrl,'JPEG',M,6,12,12, 'sebastiano-portrait');font(10,blue);doc.text('SEBASTIANO',artwork?M+16:M,13);font(7.5,muted);doc.text(PUBLICATION_NAME.toUpperCase(),194,13,{align:'right'});doc.setDrawColor(...colors[1]);doc.setLineWidth(.7);doc.line(M,21,194,21);}
+ function header(){if(artwork)doc.addImage(artwork.portraitDataUrl,'JPEG',M,6,12,12, 'sebastiano-portrait');font(10,blue);doc.text(PUBLICATION_NAME,artwork?M+16:M,13);font(7.5,muted);doc.text('IL CHIATTILLO CASERTANO',194,13,{align:'right'});doc.setDrawColor(...colors[1]);doc.setLineWidth(.7);doc.line(M,21,194,21);}
  function nextPage(){doc.addPage();header();y=31;}
  function space(height:number){if(y+height>BOTTOM){nextPage();return true;}return false;}
  function paragraph(text:string,size=10,color=ink,indent=0,width=W-indent){font(size,color);const lines=doc.splitTextToSize(clean(text),width) as string[];for(const line of lines){space(size*.48);font(size,color);doc.text(line,M+indent,y);y+=size*.48;}y+=2;}
@@ -35,7 +36,7 @@ export function buildReportPdf(data:ReportDocument,fontBase64:string,artwork?:Pd
  }
  function message(id:number,name:string,text:string,when:string){space(20);font(8.5,blue);paragraph(`#${id} · ${name} · ${when}`,8.5,blue,3,W-6);paragraph(text.length>1200?text.slice(0,1200)+' […]':text,9,ink,3,W-6);y+=1;}
  // Illustrated editorial cover. Body remains vector text and charts.
- doc.setFillColor(56,33,62);doc.rect(0,0,210,29,'F');font(15,[255,253,249]);doc.text('SEBASTIANO',M,13);font(8,[210,237,153]);doc.text(PUBLICATION_NAME.toUpperCase(),M,21);doc.setFillColor(...colors[1]);doc.rect(0,29,210,3,'F');
+ doc.setFillColor(56,33,62);doc.rect(0,0,210,29,'F');font(15,[255,253,249]);doc.text(PUBLICATION_NAME,M,13);font(8,[210,237,153]);doc.text('IL DOSSIER DEL CHIATTILLO CASERTANO',M,21);doc.setFillColor(...colors[1]);doc.rect(0,29,210,3,'F');
  doc.setFillColor(...soft[0]);doc.rect(M,41,178,88,'F');
  if(artwork)doc.addImage(artwork.portraitDataUrl,'JPEG',M,41,88,88,'sebastiano-portrait');
  font(10,colors[1]);doc.text(isDemo?'DEMO / CHAT INVENTATA':'IL DOSSIER DELLA CHAT',artwork?111:M+7,53);
@@ -63,7 +64,7 @@ export function buildReportPdf(data:ReportDocument,fontBase64:string,artwork?:Pd
  heading('I temi della conversazione — lettura AI');for(const t of r.themes||[]){subsection(t.title);paragraph(t.summary);references(t.evidenceIds);}
  heading('I partecipanti — valutazioni soggettive');paragraph('I voti non misurano il carattere: sono opinioni di Sebastiano sul comportamento testuale. Sono considerate fino a 6 schede principali.',8.5,muted);
  for(const p of r.profiles||[]){subsection(p.name+' · '+p.role);paragraph(p.assessment);for(const rating of p.ratings){space(15);font(9,blue);doc.text(`${rating.label}: ${rating.score}/10`,M,y);doc.setFillColor(...paper);doc.rect(M+70,y-3,70,3,'F');doc.setFillColor(...colors[rating.label==='Chiarezza'?0:rating.label==='Collaborazione'?4:2]);doc.rect(M+70,y-3,rating.score/10*70,3,'F');y+=5;paragraph(rating.reason,9,muted);}references(p.evidenceIds);}
- heading('Le osservazioni di Sebastiano');for(const o of r.observations){subsection(o.title);paragraph(`${o.sourceMessageId?'#'+o.sourceMessageId+' · ':''}«${o.quote}»`,10,blue,3,W-6);paragraph(o.comment);}
+ heading('Le osservazioni di Sebastiano');for(const o of r.observations){subsection(o.title);paragraph(`${o.sourceMessageId?'#'+o.sourceMessageId+' · ':''}${quoteText(o.quote)}`,10,blue,3,W-6);paragraph(o.comment);}
  heading('Scambi originali dalla chat');const shown=new Set<number>();for(const e of r.exchanges||[]){subsection(e.title);for(const m of e.messages){shown.add(m.id);message(m.id,m.name,m.text,m.displayTime);}paragraph('Sebastiano commenta: '+e.comment,10,muted);}
  heading('I premi non richiesti');for(const award of r.awards){subsection(award.name+' · '+award.recipient);paragraph(award.reason);}
  heading('Consigli pratici');(r.recommendations||[]).forEach((text,i)=>paragraph(`${i+1}. ${text}`));subsection('Al posto tuo, farei così');paragraph(r.advice,11,blue);if(r.spokenLines?.length){subsection('Due frasi da dire a voce');paragraph('Proposte nuove di Sebastiano, non citazioni della chat.',8.5,muted);for(const line of r.spokenLines)paragraph('«'+line+'»',11,colors[2]);}
