@@ -1,0 +1,5 @@
+import type {Entry} from './analytics';
+export type Rating={label:string;score:number;reason:string};
+export type Profile={name:string;role:string;assessment:string;ratings:Rating[];evidenceIds:number[]};
+export type Exchange={title:string;comment:string;fromId:number;toId:number;messages:(Entry&{displayTime:string})[]};
+export type Report={headline:string;verdict:string;observations:{title:string;quote:string;comment:string;sourceMessageId?:number}[];awards:{name:string;recipient:string;reason:string}[];advice:string;themes?:{title:string;summary:string;evidenceIds:number[]}[];profiles?:Profile[];exchanges?:Exchange[];recommendations?:string[];limitations?:string[];evolution?:{title:string;analysis:string;evidenceIds:number[];period?:string}[];ambiguities?:{title:string;preferredReading:string;alternativeReading:string;whatToClarify:string;evidenceIds:number[]}[];signals?:{kind:'positive'|'friction';title:string;analysis:string;evidenceIds:number[]}[];spokenLines?:string[];finalVerdict?:string;closingLine?:string};

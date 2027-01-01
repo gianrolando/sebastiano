@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseChat,stats,demoChat,deepDemoReport} from '../lib/sebastiano.ts';
+import {demoChat,deepDemoReport} from '../lib/demo.ts';
+const parseChat=raw=>parseEntries(raw).map(({name,text})=>({name,text}));
+const stats=analyzeChat;
 import {analyzeChat,parseEntries,median} from '../lib/analytics.ts';
 import {enrichReport} from '../lib/report-schema.ts';
 import {readContext} from '../lib/report-context.ts';
@@ -33,7 +35,7 @@ test('API: consenso, limiti, credito, rate limit e statistiche calcolate',async(
  const oldKey=process.env.OPENAI_API_KEY,oldFetch=globalThis.fetch;delete process.env.OPENAI_API_KEY;
  const req=(body,headers={})=>new Request('https://example.test/api/analyze',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
  try{
- assert.equal((await POST(req({chat:demoChat,tone:'pungente',consent:false}))).status,400);
+ assert.equal((await POST(req({chat:demoChat,tone:'pungente',consent:false}))).status,400);for(const malformed of [null,[],true,42,'test'])assert.equal((await POST(req(malformed))).status,400);
  assert.equal((await POST(req({chat:demoChat,tone:'pungente',consent:true}))).status,503);
  assert.equal((await POST(req({chat:demoChat,tone:'pungente',consent:true},{Origin:'https://other.test'}))).status,403);
  assert.equal((await POST(req({chat:'a'.repeat(MAX_UPLOAD_BYTES+1),tone:'pungente',consent:true}))).status,413);

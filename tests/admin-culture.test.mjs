@@ -9,7 +9,7 @@ test('Accesso amministrativo: account autorizzato più password, sessione, scade
  const {db,sqlite}=fixture();const password='password solo per fixture di test';try{
  assert.equal((await sessionAction(req({}, {'oai-authenticated-user-email':'other@example.invalid'}),db,allowed)).status,403);
  assert.equal((await sessionAction(req({action:'setup',password},{Origin:'https://other.test'}),db,allowed)).status,403);
- assert.equal((await sessionAction(req({action:'setup',password:'breve'}),db,allowed)).status,400);
+ assert.equal((await sessionAction(req({action:'setup',password:'breve'}),db,allowed)).status,400);for(const malformed of [null,[],true,42])assert.equal((await sessionAction(req(malformed),db,allowed)).status,400);
  assert.deepEqual(await (await sessionAction(req(undefined,{},'GET'),db,allowed)).json(),{configured:false,authenticated:false});
  const created=await sessionAction(req({action:'setup',password}),db,allowed);assert.equal(created.status,200);const cookie=created.headers.get('set-cookie');assert.match(cookie,/HttpOnly; Secure; SameSite=Strict; Path=\//);assert.match(cookie,new RegExp(ADMIN_COOKIE));
  assert.ok(await authorizedAdmin(req(undefined,{Cookie:cookie},'GET'),db,allowed));assert.equal(await authorizedAdmin(req(undefined,{Cookie:cookie,'oai-authenticated-user-id':'other-id'},'GET'),db,allowed),false);

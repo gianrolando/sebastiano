@@ -1,6 +1,6 @@
 # Sebastiano, il chiattillo casertano
 
-Sito per l’analisi ironica delle chat con la voce di Sebastiano, il chiattillo casertano. Interfaccia originale in pixel art, caricamento TXT o ZIP WhatsApp Android/iOS, tre intensità di ironia, report con citazioni verificate, dati, grafici e download PDF/TXT. La demo usa esclusivamente una chat inventata e un report fisso, dichiarato come tale.
+Sito per l’analisi ironica delle chat con la voce di Sebastiano, il chiattillo casertano. Interfaccia originale in pixel art, caricamento TXT o ZIP WhatsApp Android/iOS, tre intensità di ironia, report con citazioni verificate, dati, grafici e download PDF/TXT. La demo usa una chat inventata dichiarata come tale.
 
 ## Stato e report approfondito
 
@@ -38,7 +38,7 @@ Il percorso standalone viene verificato separatamente dal deployment Worker di S
 
 ## Configurazione AI
 
-OPENAI_API_KEY: segreto lato server. OPENAI_MODEL: predefinito gpt-5.4-mini. L'app chiama l'endpoint Responses di OpenAI senza strumenti aggiuntivi, con store:false e ragionamento disattivato. Cambiare modello richiede verificare il supporto di reasoning.effort:none e dello schema JSON. Il prompt originale e la demo si trovano in lib/sebastiano.ts, le metriche e il parser in lib/analytics.ts, lo schema e la risoluzione delle fonti in lib/report-schema.ts, la chiamata server in app/api/analyze/route.ts, il PDF in lib/pdf-report.ts.
+OPENAI_API_KEY: segreto lato server. OPENAI_MODEL: predefinito gpt-5.4-mini. L'app chiama l'endpoint Responses di OpenAI senza strumenti aggiuntivi, con store:false e ragionamento disattivato. Cambiare modello richiede verificare il supporto di reasoning.effort:none e dello schema JSON. Il prompt originale si trova in lib/sebastiano.ts e la demo, caricata solo su richiesta, in lib/demo.ts; le metriche e il parser in lib/analytics.ts, lo schema e la risoluzione delle fonti in lib/report-schema.ts, la chiamata server in app/api/analyze/route.ts, il PDF in lib/pdf-report.ts.
 
 Il database conserva sintesi generali dei risultati, feedback e schede culturali anonimizzate; non conserva file caricati o report completi. Il tema scelto è salvato in localStorage. Il testo vive nella pagina e nella memoria necessaria alla richiesta; il fornitore AI e l'hosting applicano le loro politiche di conservazione e i log tecnici. store:false non equivale a zero data retention. I font sono richiesti a Google Fonts, senza invio del testo della chat. Per una distribuzione senza richieste a Google usare font locali o di sistema.
 
@@ -100,8 +100,8 @@ La raccolta culturale è automatica per ogni analisi completata, con sintesi ano
 
 Il pannello amministrativo include il totale delle analisi completate registrate, calcolato sulle ricevute già persistite. Nessun contatore è esposto al pubblico.
 
-## Snapshot GitHub
+## Struttura alleggerita
 
-Codice esportato dalla versione Sites `f7a4970015108f296541ac5a5734097bf3de2ff6`. Include sorgenti, asset, schema e migrazioni, test e licenze delle dipendenze distribuite. Non include segreti, database, chat, sessioni o output di build. Configurare separatamente le variabili elencate in `.env.example`.
+La demo e il componente del report si caricano soltanto quando servono; il parser riutilizza i messaggi già letti. Il generatore PDF rimane su richiesta e il lettore ZIP carica fflate soltanto per gli archivi. Sono rimossi i componenti del modello iniziale e le dipendenze senza utilizzatori. Le API condividono la lettura JSON con limiti di dimensione e rifiutano oggetti malformati prima di elaborare la chat. Nessuna migrazione di database esistente è modificata.
 
 La persistenza e l’area amministrativa dell’attuale versione usano D1 e l’identità attestata da Sites. Un hosting Node.js autonomo richiede l’adattamento di questi servizi e dei controlli d’identità: il bundle standalone non sostituisce automaticamente D1 o l’autenticazione di Sites. Il manifest `.openai/hosting.json` identifica il sito originale: per una nuova istanza Sites usare un nuovo progetto e le proprie risorse.

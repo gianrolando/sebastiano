@@ -1,5 +1,5 @@
 import {parseEntries,entryLabel,dateLabel,type Entry} from './analytics';
-import type {Report} from './sebastiano';
+import type {Report} from './report-types';
 import {culturalPlaces} from './cultural-learning';
 const str={type:'string'};
 const obj=(properties:Record<string,unknown>)=>({type:'object',additionalProperties:false,properties,required:Object.keys(properties)});

@@ -1,8 +1,8 @@
 export type Entry={id:number;name:string;text:string;timestamp:number|null;date:string|null;hour:number|null};
 const prefix=/^\[?(\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AP]M))?\]?\s*(?:[-–]\s*)?(.*)$/i;
 function timeParts(date:string,hour:string,minute:string,second?:string,ampm?:string){
- const parts=date.split(/[/.\-]/).map(Number);let year:number,month:number,day:number;
- if(date.split(/[/.\-]/)[0].length===4)[year,month,day]=parts;else [day,month,year]=parts;
+ const rawParts=date.split(/[/.\-]/),parts=rawParts.map(Number);let year:number,month:number,day:number;
+ if(rawParts[0].length===4)[year,month,day]=parts;else [day,month,year]=parts;
  if(year<100)year+=year<70?2000:1900;
  let h=Number(hour);const m=Number(minute),s=Number(second||0);
  if(ampm){if(h<1||h>12)return null;h=h%12+(ampm.toUpperCase()==='PM'?12:0);}
@@ -26,7 +26,8 @@ const mediaPattern=/^(?:<\s*(?:media omitted|media omessi|allegato omesso|multim
 const linksPattern=/https?:\/\/[^\s<>]+/g;
 const tokenize=(text:string)=>text.replace(linksPattern,' ').replace(/\S+@\S+\.\S+/g,' ').toLocaleLowerCase('it-IT').match(/\p{L}+(?:['’]\p{L}+)*/gu)||[];
 const segmenter=new Intl.Segmenter('it',{granularity:'grapheme'});
-const emojiCount=(text:string)=>{let count=0;for(const s of segmenter.segment(text))if(/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(s.segment))count++;return count;};
+const emojiPattern=/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+const emojiCount=(text:string)=>{if(!emojiPattern.test(text))return 0;let count=0;for(const s of segmenter.segment(text))if(emojiPattern.test(s.segment))count++;return count;};
 const stop=new Set(`non una uno un per con del della delle degli dello dei alla alle agli allo sul sulla sulle sono sei siamo siete hanno hai che chi cosa come dove quando perché perché anche solo tutto tutti tutte questa questo questi queste quello quella quelli quelle così più meno molto poco posso puoi deve devo allora dai cioè certo grazie ciao bene va ok ma e o il lo la le gli i a da di in su tra fra si sì no io tu lui lei noi voi loro mi ti ci vi si me te se ne ce ve ho ha è era ero eri essere fare fatto faccio facciamo facciamo poi già ancora sempre mai proprio invece quindi però qui qua lì li là sto sta stai stiamo stanno oggi ieri domani adesso dopo prima l'ho d'accordo`.split(' '));
 export const median=(values:number[])=>{if(!values.length)return null;const a=[...values].sort((a,b)=>a-b),mid=Math.floor(a.length/2);return Math.round((a.length%2?a[mid]:(a[mid-1]+a[mid])/2)*10)/10;};
 export type PersonMetrics={name:string;messages:number;share:number;words:number;avgWords:number;questions:number;emojis:number;links:number;media:number;sessionsStarted:number;replyMedian:number|null;replySamples:number};
@@ -35,7 +36,7 @@ export function analyzeChat(raw:string,parsedEntries?:Entry[]):Analytics{
  const entries=parsedEntries||parseEntries(raw),map=new Map<string,PersonMetrics>(),replyTimes=new Map<string,number[]>(),allReplies:number[]=[],dates=new Map<string,number>(),keywords=new Map<string,number>();
  const hourly=Array.from({length:24},(_,h)=>({label:String(h).padStart(2,'0')+':00',value:0}));
  const weekday=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map(label=>({label,value:0}));
- const names=new Set(entries.flatMap(e=>tokenize(e.name)));let words=0,questions=0,emojis=0,links=0,media=0,characters=0,timestamped=0,sessions=0,outOfOrder=0;let previousDated:Entry|null=null;
+ const names=new Set([...new Set(entries.map(e=>e.name))].flatMap(tokenize));let words=0,questions=0,emojis=0,links=0,media=0,characters=0,timestamped=0,sessions=0,outOfOrder=0;let previousDated:Entry|null=null;
  for(let i=0;i<entries.length;i++){
   const entry=entries[i];if(!map.has(entry.name))map.set(entry.name,{name:entry.name,messages:0,share:0,words:0,avgWords:0,questions:0,emojis:0,links:0,media:0,sessionsStarted:0,replyMedian:null,replySamples:0});
   const person=map.get(entry.name)!;person.messages++;characters+=entry.text.length;
@@ -61,7 +62,8 @@ export function analyzeChat(raw:string,parsedEntries?:Entry[]):Analytics{
  return {messages:entries.length,people:participants.map(p=>[p.name,p.messages]),participants,words,characters,questions,emojis,links,media,timestamped,activeDays:dates.size,spanDays,firstDate,lastDate,hourly,weekday,timeline:Array.from(timelineMap,([label,value])=>({label,value})),timelineUnit,keywords:Array.from(keywords,([label,value])=>({label,value})).sort((a,b)=>b.value-a.value||a.label.localeCompare(b.label,'it')).slice(0,12),sessions,replyMedian:median(allReplies),replySamples:allReplies.length,outOfOrder,unparsedLines:Math.max(0,lines-assigned)};
 }
 export function dateLabel(iso:string|null){if(!iso)return 'Non disponibile';return iso.length===7?iso.slice(5,7)+'/'+iso.slice(0,4):iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4);}
-export function timeLabel(minutes:number|null){if(minutes===null)return 'n.d.';if(minutes<1)return '< 1 min';return new Intl.NumberFormat('it-IT',{maximumFractionDigits:1}).format(minutes)+' min';}
+const numberFormatter=new Intl.NumberFormat('it-IT',{maximumFractionDigits:1});
+export function timeLabel(minutes:number|null){if(minutes===null)return 'n.d.';if(minutes<1)return '< 1 min';return numberFormatter.format(minutes)+' min';}
 export function entryLabel(entry:Entry){return entry.timestamp===null?'Orario non disponibile':`${dateLabel(entry.date)} ${new Date(entry.timestamp).toISOString().slice(11,16)}`;}
 export const methods=[
  'Analisi limitata ai messaggi caricati: un estratto non rappresenta necessariamente l’intera relazione.',

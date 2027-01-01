@@ -1,3 +1,4 @@
+import {readJsonObject,JsonBodyError} from './http';
 const encoder=new TextEncoder();
 const hex=(bytes:ArrayBuffer|Uint8Array)=>Array.from(new Uint8Array(bytes instanceof Uint8Array?bytes.buffer:bytes)).map(b=>b.toString(16).padStart(2,'0')).join('');
 export const ADMIN_COOKIE='__Host-sebastiano_admin';
@@ -32,13 +33,12 @@ export async function authorizedAdmin(request:Request,db:D1Database|null,allowli
 }
 export async function createSession(db:D1Database,principal:string){const token=hex(crypto.getRandomValues(new Uint8Array(32)));await db.batch([db.prepare('DELETE FROM admin_sessions WHERE expires_at < ?').bind(Date.now()),db.prepare('INSERT INTO admin_sessions (token_hash, principal_hash, expires_at) VALUES (?, ?, ?)').bind(await digest(token),await digest(principal),Date.now()+SESSION_MS)]);return `${ADMIN_COOKIE}=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_MS/1000}`;}
 export async function revokeSession(request:Request,db:D1Database){const token=cookieToken(request);if(token)await db.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').bind(await digest(token)).run();return `${ADMIN_COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;}
-export async function readSmallJson(request:Request){const reader=request.body?.getReader();if(!reader)throw Error('Richiesta vuota.');let bytes=0,text='';const decoder=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>4096){await reader.cancel();throw Error('Richiesta troppo grande.');}text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
 export async function sessionAction(request:Request,db:D1Database|null,allowlist?:string){
  const reply=(data:unknown,status=200,extra:Record<string,string>={})=>Response.json(data,{status,headers:{...privateHeaders,...extra}});
  const principal=adminPrincipal(request,allowlist);if(!principal)return reply({error:'Accesso riservato agli amministratori autorizzati.'},403);if(!db)return reply({error:'Archivio tecnico non disponibile.'},503);
  if(request.method==='GET'){const configured=!!await db.prepare("SELECT value FROM admin_config WHERE key = 'password'").first();return reply({configured,authenticated:await authorizedAdmin(request,db,allowlist)});}
  if(!sameOrigin(request)||!request.headers.get('content-type')?.includes('application/json'))return reply({error:'Origine o formato non consentiti.'},403);
- let body;try{body=await readSmallJson(request);}catch{return reply({error:'Richiesta non valida.'},400);}
+ let body;try{body=await readJsonObject(request);}catch(error){return reply({error:'Richiesta non valida.'},error instanceof JsonBodyError?error.status:400);}
  if(body.action==='logout')return reply({saved:true},200,{'Set-Cookie':await revokeSession(request,db)});
  if(!validPassword(body.password))return reply({error:'Usa una password o frase di almeno 14 caratteri, massimo 256.'},400);
  const bucket=await digest(principal+':'+Math.floor(Date.now()/900000));

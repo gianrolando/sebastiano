@@ -33,16 +33,20 @@ export function summarizeLearning(rows:LessonRow[],count:number,average:number|n
 }
 export type ExperienceDraft={suitable:boolean;pattern:string;observation:string;interpretation:string;alternative:string;lesson:string;evidenceIds:number[]};
 export type ExperienceCase={analysis_id:string;relationship:string;pattern:string;observation:string;interpretation:string;alternative:string;lesson:string;evidence_count:number;state:string;created_at:number};
+export function summaryTextValidator(names:string[]){
+ const escaped=names.filter(name=>name.length>2).map(name=>name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ const participant=escaped.length?new RegExp('(^|[^\\p{L}])(?:'+escaped.join('|')+')([^\\p{L}]|$)','iu'):null;
+ return (value:unknown,limit:number)=>{
+  if(typeof value!=='string')return null;const text=value.trim();if(text.length<8||text.length>limit)return null;
+  if(/[0-9]|\s[A-ZÀ-Ý][a-zà-ÿ]{2,}/.test(text))return null;
+  if(/[\r\n]|https?:|www\.|\S+@\S+|\d{3}|[«»“”"]|ignora.{0,30}istruz|system prompt|api.key|segreti|override/i.test(text)||participant?.test(text))return null;
+  return text;
+ };
+}
 export function readExperience(raw:unknown,names:string[],allowedIds:Set<number>){
  const value=raw as Record<string,unknown>;if(!value||value.suitable!==true)return null;
- const limits={pattern:90,observation:300,interpretation:300,alternative:250,lesson:350};const result:Record<string,string>={};
- for(const [key,limit] of Object.entries(limits)){
-  if(typeof value[key]!=='string')return null;const text=(value[key] as string).trim();if(text.length<8||text.length>limit)return null;
-  if(/[0-9]|\s[A-ZÀ-Ý][a-zà-ÿ]{2,}/.test(text))return null;
-  if(/[\r\n]|https?:|www\.|\S+@\S+|\d{3}|[«»“”"]|ignora.{0,30}istruz|system prompt|api.key|segreti|override/i.test(text))return null;
-  if(names.filter(n=>n.length>2).some(name=>new RegExp('(^|[^\\p{L}])'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^\\p{L}]|$)','iu').test(text)))return null;
-  result[key]=text;
- }
+ const validate=summaryTextValidator(names),limits={pattern:90,observation:300,interpretation:300,alternative:250,lesson:350},result:Record<string,string>={};
+ for(const [key,limit] of Object.entries(limits)){const text=validate(value[key],limit);if(text===null)return null;result[key]=text;}
  const evidenceIds=Array.isArray(value.evidenceIds)?[...new Set(value.evidenceIds.filter((id):id is number=>typeof id==='number'&&Number.isInteger(id)&&allowedIds.has(id)))].slice(0,6):[];if(evidenceIds.length<2)return null;
  return {pattern:result.pattern,observation:result.observation,interpretation:result.interpretation,alternative:result.alternative,lesson:result.lesson,evidenceCount:evidenceIds.length};
 }

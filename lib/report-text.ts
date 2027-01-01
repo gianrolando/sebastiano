@@ -1,5 +1,5 @@
 import {dateLabel,timeLabel,methods,type Analytics,type Entry} from './analytics';
-import type {Report} from './sebastiano';
+import type {Report} from './report-types';
 import {coverageText,type SourceCoverage} from './source-selection';
 import type {ReportContext} from './report-context';
 export type ReportDocument={report:Report;analytics:Analytics;entries:Entry[];isDemo:boolean;generatedAt:string;tone:string;context?:ReportContext;coverage?:SourceCoverage;analysisId?:string|null};

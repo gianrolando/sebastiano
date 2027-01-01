@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {selectSource} from '../lib/source-selection.ts';
 import {buildReportPdf} from '../lib/pdf-report.ts';
-import {deepDemoReport,demoChat} from '../lib/sebastiano.ts';
+import {deepDemoReport,demoChat} from '../lib/demo.ts';
 import {analyzeChat,parseEntries} from '../lib/analytics.ts';
 const font=readFileSync('public/fonts/DejaVuSans.ttf').toString('base64');
 const props={coverage:selectSource(parseEntries(demoChat)).coverage,report:deepDemoReport,analytics:analyzeChat(demoChat),entries:parseEntries(demoChat),isDemo:true,generatedAt:'2026-12-31T12:00:00Z',tone:'pungente'};
