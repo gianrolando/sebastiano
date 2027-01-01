@@ -1,7 +1,7 @@
 import {editorialPunctuation,quoteText} from '../lib/editorial.ts';
 import {reportText} from '../lib/report-text.ts';
 import {PUBLICATION_NAME} from '../lib/site.ts';
-import {test} from 'node:test';
+import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {demoChat,deepDemoReport} from '../lib/demo.ts';
 const parseChat=raw=>parseEntries(raw).map(({name,text})=>({name,text}));
@@ -12,7 +12,9 @@ import {readContext} from '../lib/report-context.ts';
 import {selectSource,MODEL_READING_BUDGET,MAX_UPLOAD_BYTES} from '../lib/source-selection.ts';
 import {readUpload} from '../lib/read-upload.ts';
 import {zipSync,strToU8} from 'fflate';
-import {POST} from '../app/api/analyze/route.ts';
+import {handleAnalysis} from '../lib/analysis-handler.ts';
+import {createTestDb} from './d1-fixture.mjs';
+const testDb=createTestDb();const POST=request=>handleAnalysis(request,testDb.db);after(()=>testDb.sqlite.close());
 import {readAnalysisResponse} from '../lib/analysis-progress.ts';
 test('Android, iPhone, messaggi multilinea e avvisi di sistema',()=>{
  const android='21/12/2026, 19:02 - Anna: Ciao\nseconda riga\n21/12/2026, 19:03 - I messaggi sono crittografati\n21/12/2026, 19:04 - Luca: Ci sono';

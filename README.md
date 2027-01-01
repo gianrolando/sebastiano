@@ -105,3 +105,11 @@ Il pannello amministrativo include il totale delle analisi completate registrate
 La demo e il componente del report si caricano soltanto quando servono; il parser riutilizza i messaggi già letti. Il generatore PDF rimane su richiesta e il lettore ZIP carica fflate soltanto per gli archivi. Sono rimossi i componenti del modello iniziale e le dipendenze senza utilizzatori. Le API condividono la lettura JSON con limiti di dimensione e rifiutano oggetti malformati prima di elaborare la chat. Nessuna migrazione di database esistente è modificata.
 
 La persistenza e l’area amministrativa dell’attuale versione usano D1 e l’identità attestata da Sites. Un hosting Node.js autonomo richiede l’adattamento di questi servizi e dei controlli d’identità: il bundle standalone non sostituisce automaticamente D1 o l’autenticazione di Sites. Il manifest `.openai/hosting.json` identifica il sito originale: per una nuova istanza Sites usare un nuovo progetto e le proprie risorse.
+
+### Beta pubblica: 300 upload condivisi
+
+La barra sotto l’header legge `/api/beta` senza cache e aggiorna la disponibilità ogni 15 secondi, al ritorno sulla pagina e dopo un’analisi. Il numero è globale, non legato al dispositivo. La migrazione `0003` aggiunge il registro tecnico `beta_uploads`: il periodo beta parte da 300 posti, senza sottrarre le analisi precedenti.
+
+Una richiesta valida e confermata riserva atomicamente un posto prima della chiamata AI. A report completato la prenotazione diventa definitiva; errori e richieste non valide non consumano posti. Una richiesta ripetuta con lo stesso `Idempotency-Key` non avvia una seconda analisi. Le prenotazioni rimaste interrotte scadono dopo 10 minuti; quelle completate persistono. Nessun testo di chat, report, nome, email o IP entra in questo registro. A zero, l’API respinge nuove analisi prima di chiamare l’AI e l’esempio rimane disponibile. Se il database non risponde, l’API blocca nuove analisi e la barra segnala l’indisponibilità.
+
+Verifiche: `npm run test:beta` include richieste parallele e un test con Workers e D1 sull’ultimo posto disponibile.

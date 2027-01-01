@@ -19,3 +19,7 @@ export const adminAttempts=sqliteTable('admin_attempts',{bucket:text('bucket').p
 export const culturalCases=sqliteTable('cultural_cases',{
  id:text('id').primaryKey(),analysisId:text('analysis_id').notNull().references(()=>analysisReceipts.id),relationship:text('relationship').notNull(),placeKey:text('place_key').notNull(),behavior:text('behavior').notNull(),register:text('register').notNull(),interpretation:text('interpretation').notNull(),alternative:text('alternative').notNull(),humor:text('humor').notNull(),caution:text('caution').notNull(),evidenceCount:integer('evidence_count').notNull(),state:text('state').notNull(),createdAt:integer('created_at').notNull(),reviewedAt:integer('reviewed_at')
 });
+// Beta allowance: request tokens and technical state only, never chat content.
+export const betaUploads=sqliteTable('beta_uploads',{
+ requestId:text('request_id').primaryKey(),state:text('state',{enum:['reserved','completed']}).notNull(),createdAt:integer('created_at').notNull(),expiresAt:integer('expires_at').notNull()
+});
