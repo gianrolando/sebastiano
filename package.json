@@ -17,17 +17,18 @@
     "test:core": "esbuild tests/core.test.mjs --bundle --external:cloudflare:workers --platform=node --format=esm --outfile=.sites-runtime/core.test.mjs && node --test .sites-runtime/core.test.mjs",
     "test:pdf": "esbuild tests/pdf-smoke.mjs --bundle --platform=node --packages=external --format=esm --outfile=.sites-runtime/pdf-smoke.mjs && node .sites-runtime/pdf-smoke.mjs",
     "test:learning": "esbuild tests/learning.test.mjs --bundle --platform=node --format=esm --external:cloudflare:workers --outfile=.sites-runtime/learning.test.mjs && node --test .sites-runtime/learning.test.mjs",
-    "test:admin": "esbuild tests/admin-culture.test.mjs --bundle --platform=node --format=esm --external:cloudflare:workers --outfile=.sites-runtime/admin-culture.test.mjs && node --test .sites-runtime/admin-culture.test.mjs"
+    "test:admin": "esbuild tests/admin-culture.test.mjs --bundle --platform=node --format=esm --external:cloudflare:workers --outfile=.sites-runtime/admin-culture.test.mjs && node --test .sites-runtime/admin-culture.test.mjs tests/admin-worker.test.mjs"
   },
   "dependencies": {
+    "@noble/hashes": "2.5.1",
     "drizzle-orm": "0.45.2",
+    "fflate": "0.8.4",
     "jspdf": "^4.2.1",
     "next": "16.3.4",
     "next-themes": "^0.4.6",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "zod": "^3.25.76",
-    "fflate": "0.8.4"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
@@ -38,6 +39,7 @@
     "@vitejs/plugin-react": "6.0.2",
     "@vitejs/plugin-rsc": "0.5.26",
     "drizzle-kit": "0.31.10",
+    "esbuild": "0.28.0",
     "eslint": "9.39.4",
     "eslint-config-next": "16.3.4",
     "json-rpc-2.0": "1.7.1",
@@ -46,8 +48,7 @@
     "typescript": "5.9.3",
     "vinext": "1.0.0-beta.5",
     "vite": "8.0.13",
-    "wrangler": "4.92.0",
-    "esbuild": "0.28.0"
+    "wrangler": "4.92.0"
   },
   "type": "module",
   "overrides": {

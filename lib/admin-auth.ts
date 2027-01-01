@@ -13,15 +13,26 @@ export function sameOrigin(request:Request){return request.headers.get('origin')
 export function validPassword(password:unknown):password is string{return typeof password==='string'&&password.length>=14&&password.length<=256;}
 export function normalizeUsername(value:unknown){return typeof value==='string'?value.trim().toLowerCase():'';}
 export function validUsername(value:unknown){return /^[a-z0-9][a-z0-9._-]{2,63}$/.test(normalizeUsername(value));}
+async function passwordBits(password:string,salt:Uint8Array,iterations:number){
+ const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
+ try{return await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(salt),iterations,hash:'SHA-256'},material,256);}
+ catch(error){
+  // Hosted Workers can cap native PBKDF2 while local workerd accepts the same parameters.
+  if(!(error instanceof Error)||!/iteration|not supported|unsupported/i.test(error.message))throw error;
+  const [{pbkdf2Async},{sha256}]=await Promise.all([import('@noble/hashes/pbkdf2.js'),import('@noble/hashes/sha2.js')]);
+  const bytes=await pbkdf2Async(sha256,encoder.encode(password),salt,{c:iterations,dkLen:32});
+  return Uint8Array.from(bytes).buffer;
+ }
+}
 export async function passwordRecord(password:string){
- const salt=crypto.getRandomValues(new Uint8Array(16));const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
- const derived=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,256);
+ const salt=crypto.getRandomValues(new Uint8Array(16));
+ const derived=await passwordBits(password,salt,600000);
  return JSON.stringify({salt:hex(salt),hash:hex(derived),iterations:600000});
 }
 export async function verifyPassword(password:string,record:string){
  const data=JSON.parse(record) as {salt:string;hash:string;iterations:number};
- const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);const salt=Uint8Array.from(data.salt.match(/../g)||[],n=>parseInt(n,16));
- const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:data.iterations,hash:'SHA-256'},material,256);
+ const salt=Uint8Array.from(data.salt.match(/../g)||[],n=>parseInt(n,16));
+ const bits=await passwordBits(password,salt,data.iterations);
  // Web Crypto verifies an HMAC of fixed public text to compare the derived keys.
  const actual=await crypto.subtle.importKey('raw',bits,{name:'HMAC',hash:'SHA-256'},false,['verify']);const expected=await crypto.subtle.importKey('raw',Uint8Array.from(data.hash.match(/../g)||[],n=>parseInt(n,16)),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  return crypto.subtle.verify('HMAC',actual,await crypto.subtle.sign('HMAC',expected,encoder.encode('admin-password-check')),encoder.encode('admin-password-check'));

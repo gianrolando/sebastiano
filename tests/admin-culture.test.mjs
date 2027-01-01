@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';
-import {sessionAction,authorizedAdmin,passwordRecord,ADMIN_COOKIE} from '../lib/admin-auth.ts';
+import {sessionAction,authorizedAdmin,passwordRecord,verifyPassword,ADMIN_COOKIE} from '../lib/admin-auth.ts';
 import {CulturalStore,readCulturalDrafts,placesInEntries} from '../lib/cultural-learning.ts';import {parseEntries} from '../lib/analytics.ts';
 import {GET as getLearning} from '../app/api/learning/route.ts';import {GET as getCulture,POST as reviewCulture} from '../app/api/admin/culture/route.ts';
 function fixture(){const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');for(const file of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sqlite.exec(readFileSync('drizzle/'+file,'utf8'));const db={prepare(sql){let values=[];return {bind(...args){values=args;return this;},async run(){return {success:true,meta:sqlite.prepare(sql).run(...values)};},async all(){return {results:sqlite.prepare(sql).all(...values)};},async first(){return sqlite.prepare(sql).get(...values)||null;}};},async batch(statements){sqlite.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sqlite.exec('COMMIT');return results;}catch(e){sqlite.exec('ROLLBACK');throw e;}}};return {db,sqlite};}
@@ -50,4 +50,22 @@ test('Credenziali: username obbligatorio e aggiornamento di una password esisten
  assert.equal((await sessionAction(req({action:'login',username:'altro-admin',password}),db,allowed)).status,401);
  assert.equal((await sessionAction(req({action:'login',username:'nuovo-admin',password}),db,allowed)).status,200);
  }finally{sqlite.close();}
+});
+
+test('Password: compatibilità Workers senza cambiare algoritmo, formato o 600.000 iterazioni',async(t)=>{
+ const {pbkdf2Sync}=await import('node:crypto');
+ const native=crypto.subtle.deriveBits.bind(crypto.subtle);
+ const fixturePassword='password di prova per compatibilità';
+ const existing=await passwordRecord(fixturePassword);
+ const mock=t.mock.method(crypto.subtle,'deriveBits',async(algorithm,...args)=>{
+  if(algorithm.name==='PBKDF2'&&algorithm.iterations>100000)throw new DOMException('Pbkdf2 failed: iteration counts above 100000 are not supported.','NotSupportedError');
+  return native(algorithm,...args);
+ });
+ try{
+  const stored=JSON.parse(await passwordRecord(fixturePassword));
+  assert.equal(stored.iterations,600000);
+  assert.equal(stored.hash,pbkdf2Sync(fixturePassword,Buffer.from(stored.salt,'hex'),600000,32,'sha256').toString('hex'));
+  assert.equal(await verifyPassword(fixturePassword,existing),true);
+  assert.equal(await verifyPassword('password errata soltanto per test',existing),false);
+ }finally{mock.mock.restore();}
 });
