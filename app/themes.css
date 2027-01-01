@@ -50,4 +50,5 @@ footer .brand-lockup{--brand-name-size:46px;--brand-epithet-size:21px;--brand-fa
 .landing-hero .hero-actions .judgment-cta{font-size:1.25rem}
 
 .landing-hero .orbit-text{line-height:1.6;text-wrap:balance}
-@media(min-width:701px){.landing-hero .hero-art{width:100%;max-width:none;padding-inline:0}.landing-hero .portrait-stage{width:100%;max-width:none}.landing .about-monogram{width:100%;max-width:none}}
+@media(min-width:701px){.landing-hero .hero-art{--portrait-size:420px;container-type:inline-size;width:100%;max-width:none;padding-inline:0}.landing-hero .portrait-stage{width:auto;max-width:none;height:min(var(--portrait-size),calc(100cqw - 12px));margin-left:max(6px,calc((100% - var(--portrait-size))/2));margin-right:0}.landing-hero .portrait{height:100%;aspect-ratio:auto;object-fit:fill}.landing .about-monogram{width:100%;max-width:none}}
+@media(min-width:701px) and (max-width:1000px){.landing-hero .hero-art{--portrait-size:380px}}
