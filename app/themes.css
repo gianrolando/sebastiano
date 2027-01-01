@@ -54,3 +54,5 @@ footer .brand-lockup{--brand-name-size:46px;--brand-epithet-size:21px;--brand-fa
 @media(min-width:701px) and (max-width:1000px){.landing-hero .hero-art{--portrait-size:380px}}
 
 .onboarding-dialog .dialog-actions .button.primary{color:#fff}
+
+.analysis-processing{width:100%;max-width:620px;margin:26px auto}.analysis-processing .reading-status{margin:0 0 18px;line-height:1.7}.analysis-processing .reading-status p{margin:0}.analysis-progress{height:14px;overflow:hidden;border:1px solid var(--teal);background:var(--surface-alt);box-shadow:3px 3px 0 var(--lime)}.analysis-progress>span{display:block;width:35%;height:100%;background:var(--coral);animation:analysis-sweep 1.8s ease-in-out infinite}@keyframes analysis-sweep{0%{transform:translateX(-105%)}100%{transform:translateX(390%)}}@media(prefers-reduced-motion:reduce){.analysis-progress>span,.reading-pulse{animation:none}.analysis-progress>span{width:100%;opacity:.6}}

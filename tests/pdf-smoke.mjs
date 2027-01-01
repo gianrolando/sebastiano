@@ -1,13 +1,31 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {selectSource} from '../lib/source-selection.ts';
 import {buildReportPdf} from '../lib/pdf-report.ts';
+import {collectPdfEmojis,pdfGraphemes,renderPdfEmojiImages} from '../lib/pdf-emoji.ts';
+import {wrapPdfText} from '../lib/pdf-inline.ts';
+import {emojiFixture} from './pdf-emoji-fixture.mjs';
 import {deepDemoReport,demoChat} from '../lib/demo.ts';
 import {analyzeChat,parseEntries} from '../lib/analytics.ts';
 const font=readFileSync('public/fonts/DejaVuSans.ttf').toString('base64');
 const props={coverage:selectSource(parseEntries(demoChat)).coverage,report:deepDemoReport,analytics:analyzeChat(demoChat),entries:parseEntries(demoChat),isDemo:true,generatedAt:'2026-12-31T12:00:00Z',tone:'pungente'};
 const artwork={portraitDataUrl:'data:image/jpeg;base64,'+readFileSync('public/sebastiano-publication.jpg').toString('base64')};
-const doc=buildReportPdf(props,font,artwork);const bytes=Buffer.from(doc.output('arraybuffer'));
+const actualFixtures=existsSync('.sites-runtime/pdf-emoji-images.json')?JSON.parse(readFileSync('.sites-runtime/pdf-emoji-images.json','utf8')):{};
+const imagesFor=data=>Object.fromEntries(collectPdfEmojis(data).map(emoji=>[emoji,actualFixtures[emoji]||emojiFixture]));
+assert.deepEqual(pdfGraphemes('👨‍👩‍👧‍👦🇮🇹👍🏽1️⃣❤️').map(g=>g.text),['👨‍👩‍👧‍👦','🇮🇹','👍🏽','1️⃣','❤️']);
+const wrapped=wrapPdfText('Testo 👨‍👩‍👧‍👦 e parole molto lunghe: '+('abc'.repeat(30)),18,text=>text.length,3);
+assert.ok(wrapped.length>3);assert.ok(wrapped.every(line=>line.reduce((n,r)=>n+r.width,0)<=18));assert.equal(wrapped.flat().filter(r=>r.emoji).length,1);
+const oldDocument=globalThis.document,drawn=[];globalThis.document={fonts:{ready:Promise.resolve()},createElement:()=>({getContext:()=>({clearRect(){},fillText(emoji){drawn.push(emoji);}}),toDataURL:()=>emojiFixture})};
+try{const assets=await renderPdfEmojiImages(props);assert.equal(drawn.length,collectPdfEmojis(props).length);assert.equal(new Set(drawn).size,drawn.length);assert.equal(Object.keys(assets).length,drawn.length);}finally{if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;}
+const doc=buildReportPdf(props,font,artwork,imagesFor(props));const bytes=Buffer.from(doc.output('arraybuffer'));
 assert.equal(bytes.subarray(0,5).toString(),'%PDF-');assert.ok(doc.getNumberOfPages()>=3);assert.ok(bytes.length>10000);mkdirSync('.sites-runtime',{recursive:true});writeFileSync('.sites-runtime/pdf-demo.pdf',bytes);
-const undated='Anna: Ciao, ci sei?\nLuca: Sì, arrivo.\nAnna: Bene.\nLuca: Perfetto.';const second=buildReportPdf({...props,coverage:selectSource(parseEntries(undated)).coverage,analytics:analyzeChat(undated),entries:parseEntries(undated),report:{headline:'Chat senza date',verdict:'Un estratto breve.',observations:[],awards:[],advice:'Accenti: è, perché, città. [FINE REPORT]',limitations:['Date non disponibili.']}},font,artwork);writeFileSync('.sites-runtime/pdf-undated.pdf',Buffer.from(second.output('arraybuffer')));
+const undated='Anna: Ciao, ci sei?\nLuca: Sì, arrivo.\nAnna: Bene.\nLuca: Perfetto.';const second=buildReportPdf({...props,coverage:selectSource(parseEntries(undated)).coverage,analytics:analyzeChat(undated),entries:parseEntries(undated),report:{headline:'Chat senza date',verdict:'Un estratto breve.',observations:[],awards:[],advice:'Accenti: è, perché, città. [FINE REPORT]',limitations:['Date non disponibili.']}},font,artwork,imagesFor(props));writeFileSync('.sites-runtime/pdf-undated.pdf',Buffer.from(second.output('arraybuffer')));
 console.log(JSON.stringify({pdfSignatureValid:true,pages:doc.getNumberOfPages(),bytes:bytes.length,undatedPages:second.getNumberOfPages()}));
+
+const longRaw=Array.from({length:144},(_,i)=>`01/${String(i%12+1).padStart(2,'0')}/${2015+Math.floor(i/12)}, ${String(i%24).padStart(2,'0')}:00 - ${i%2?'Luca 🇮🇹':'Anna 🕶️'}: ${i===0?'INIZIO_FONTE_COMPLETA '+('Riga originale da conservare. '.repeat(70))+' FINE_FONTE_COMPLETA 👨‍👩‍👧‍👦 👍🏽 ❤️ 1️⃣':'Messaggio inventato numero '+(i+1)}`).join('\n');
+const longEntries=parseEntries(longRaw),longProps={...props,entries:longEntries,coverage:selectSource(longEntries).coverage,analytics:analyzeChat(longRaw,longEntries),report:{headline:'Prova PDF: fonti ed emoji 🕶️',verdict:'Un esempio inventato per verificare la leggibilità.',observations:[{title:'La fonte',quote:'Estratto breve.',comment:'Il testo integrale segue.',sourceMessageId:1}],awards:[],advice:'Parla chiaramente. 🌶️',themes:[{title:'Fonti presenti',summary:'Questa lettura mostra i due messaggi da cui nasce.',evidenceIds:[1,144]}],profiles:[{name:'Anna 🕶️',role:'Organizza',assessment:'Interpretazione soltanto per il test.',evidenceIds:[1],ratings:[{label:'Chiarezza',score:7,reason:'Una proposta esplicita.'}]}],exchanges:[{title:'Una sequenza',fromId:1,toId:1,comment:'La fonte resta completa.',messages:[{...longEntries[0],text:'Versione abbreviata da non usare',displayTime:'Data inventata da non usare'}]}],finalVerdict:'Verdetto di prova: fonti leggibili e numeri ordinati.'}};
+const longDoc=buildReportPdf(longProps,font,artwork,imagesFor(longProps));writeFileSync('.sites-runtime/pdf-long.pdf',Buffer.from(longDoc.output('arraybuffer')));
+assert.ok(Object.values(longDoc.internal.collections.addImage_images).filter(image=>image.alias?.startsWith('emoji-')).length>=10);
+assert.throws(()=>buildReportPdf(props,font,artwork,{}),/emoji/);
+writeFileSync('.sites-runtime/pdf-needed-emoji.json',JSON.stringify([...new Set([...collectPdfEmojis(props),...collectPdfEmojis(longProps)])]));
+console.log(JSON.stringify({longPages:longDoc.getNumberOfPages(),emojiImages:Object.values(longDoc.internal.collections.addImage_images).length,referenceMessages:longEntries.length}));
