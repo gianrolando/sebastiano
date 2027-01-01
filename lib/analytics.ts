@@ -12,11 +12,16 @@ function timeParts(date:string,hour:string,minute:string,second?:string,ampm?:st
  return {timestamp,date:`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`,hour:h};
 }
 export function parseEntries(raw:string):Entry[]{
- const entries:Entry[]=[];let continuation=false;
- for(const source of raw.split(/\r?\n/)){
+ const entries:Entry[]=[],lines=raw.split(/\r?\n/);let continuation=false;
+ // In an export, only timestamped headers identify senders. A colon inside a
+ // multiline message (e.g. "Nota:" or a quoted "Nome:") belongs to its text.
+ const datedExport=lines.some(line=>prefix.test(line.replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g,'')));
+ for(const source of lines){
   const line=source.replace(/[\u200e\u200f\u202a-\u202e\ufeff]/g,'');const dated=line.match(prefix);
-  const speaker=!dated&&/^https?:\/\//i.test(line)?null:(dated?dated[6]:line).match(/^([^:\n]{1,80}):\s?(.*)$/);
-  if(speaker){const timing=dated?timeParts(dated[1],dated[2],dated[3],dated[4],dated[5]):null;entries.push({id:entries.length+1,name:speaker[1].trim(),text:speaker[2],timestamp:timing?.timestamp??null,date:timing?.date??null,hour:timing?.hour??null});continuation=true;}
+  const content=dated?dated[6]:datedExport?null:line;
+  const speaker=content&&!/^https?:\/\//i.test(content)?content.match(/^([^:\n]{1,80}):\s?(.*)$/):null;
+  const notice=speaker&&dated&&/(?:\s(?:ha|have|has)\s+(?:cambiato|modificato|creato|aggiunto|rimosso|abbandonato|lasciato|attivato|disattivato|eliminato|changed|created|added|removed|left)|\s(?:changed|created|added|removed|left)|^Hai\s+(?:cambiato|modificato|creato|aggiunto|rimosso|attivato|disattivato))\b/i.test(speaker[1]);
+  if(speaker&&!notice){const timing=dated?timeParts(dated[1],dated[2],dated[3],dated[4],dated[5]):null;entries.push({id:entries.length+1,name:speaker[1].trim(),text:speaker[2],timestamp:timing?.timestamp??null,date:timing?.date??null,hour:timing?.hour??null});continuation=true;}
   else if(dated||/^\[?\d{1,4}[/.\-]\d{1,2}[/.\-]\d{1,4}/.test(line)){continuation=false;}
   else if(continuation&&entries.length&&line.trim())entries[entries.length-1].text+='\n'+line;
  }

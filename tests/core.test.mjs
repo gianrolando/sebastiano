@@ -19,6 +19,17 @@ test('Android, iPhone, messaggi multilinea e avvisi di sistema',()=>{
  assert.deepEqual(parseChat('\u200e[21/12/26, 19:02:01] Anna: Ciao'),[{name:'Anna',text:'Ciao'}]);
  assert.equal(stats(demoChat).messages,12);assert.deepEqual(stats(demoChat).people,[['Marco',6],['Giulia',3],['Luca',3]]);
 });
+test('Partecipanti WhatsApp: righe con due punti, citazioni e avvisi non diventano mittenti',()=>{
+ for(const format of ['android','iphone']){
+  const header=(time,body)=>format==='android'?`21/12/2026, ${time} - ${body}`:`\u200e[21/12/26, ${time}:00] ${body}`;
+  const raw=[header('19:00','Anna: Ti mando il programma.'),'Nota: cena alle 20','Luca: questa è una citazione nel messaggio','https://example.test/programma',header('19:01','Luca: Perfetto.'),header('19:02',"Anna ha cambiato l’oggetto in: Cena"),'Titolo: non è un messaggio',header('19:03','Anna: Confermo.'),header('19:04','Ospite: Vengo anch’io.')].join('\n');
+  const entries=parseEntries(raw),a=analyzeChat(raw,entries);
+  assert.equal(entries.length,4);assert.deepEqual(a.people.map(([name])=>name).sort(),['Anna','Luca','Ospite']);
+  assert.equal(entries[0].text,'Ti mando il programma.\nNota: cena alle 20\nLuca: questa è una citazione nel messaggio\nhttps://example.test/programma');
+  assert.equal(entries[1].text,'Perfetto.');assert.equal(a.timestamped,4);assert.deepEqual(entries.map(e=>e.id),[1,2,3,4]);
+ }
+ assert.deepEqual(parseChat('Anna: Nota per la cena\nLuca: Ci sono'),[{name:'Anna',text:'Nota per la cena'},{name:'Luca',text:'Ci sono'}]);
+});
 test('Metriche: passaggio di mezzanotte, emoji composte, media, link e sessioni',()=>{
  const raw='[01/01/2027, 23:59:00] Anna: Ciao 👨‍👩‍👧‍👦 🇮🇹\n[02/01/2027, 00:01:00] Luca: Vieni? https://example.com\nhttps://second.example/test\n[02/01/2027, 00:03:00] Anna: <Media omitted>\n02/01/2027, 08:04 - Luca: Ci sono';
  const a=analyzeChat(raw);assert.equal(a.messages,4);assert.equal(a.timestamped,4);assert.equal(a.activeDays,2);assert.equal(a.spanDays,2);assert.equal(a.emojis,2);assert.equal(a.links,2);assert.equal(a.questions,1);assert.equal(a.media,1);assert.equal(a.sessions,2);assert.equal(a.replyMedian,2);assert.equal(a.replySamples,2);assert.equal(a.hourly[0].value,2);assert.equal(a.participants.find(p=>p.name==='Anna').words,1);assert.equal(a.participants.find(p=>p.name==='Luca').sessionsStarted,1);
