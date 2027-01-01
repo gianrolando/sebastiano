@@ -113,3 +113,7 @@ La barra sotto l’header legge `/api/beta` senza cache e aggiorna la disponibil
 Una richiesta valida e confermata riserva atomicamente un posto prima della chiamata AI. A report completato la prenotazione diventa definitiva; errori e richieste non valide non consumano posti. Una richiesta ripetuta con lo stesso `Idempotency-Key` non avvia una seconda analisi. Le prenotazioni rimaste interrotte scadono dopo 10 minuti; quelle completate persistono. Nessun testo di chat, report, nome, email o IP entra in questo registro. A zero, l’API respinge nuove analisi prima di chiamare l’AI e l’esempio rimane disponibile. Se il database non risponde, l’API blocca nuove analisi e la barra segnala l’indisponibilità.
 
 Verifiche: `npm run test:beta` include richieste parallele e un test con Workers e D1 sull’ultimo posto disponibile.
+
+### Tag Google condiviso
+
+Il tag `GTM-KND768L4` è inserito una sola volta nel `<head>` del layout radice `app/layout.tsx`, con inizializzazione di `dataLayer` e `gtag` secondo lo snippet fornito. Tutte le pagine attuali e future ereditano il layout: non aggiungere altre copie nelle singole pagine.
