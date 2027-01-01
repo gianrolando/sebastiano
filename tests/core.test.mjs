@@ -13,6 +13,7 @@ import {selectSource,MODEL_READING_BUDGET,MAX_UPLOAD_BYTES} from '../lib/source-
 import {readUpload} from '../lib/read-upload.ts';
 import {zipSync,strToU8} from 'fflate';
 import {POST} from '../app/api/analyze/route.ts';
+import {readAnalysisResponse} from '../lib/analysis-progress.ts';
 test('Android, iPhone, messaggi multilinea e avvisi di sistema',()=>{
  const android='21/12/2026, 19:02 - Anna: Ciao\nseconda riga\n21/12/2026, 19:03 - I messaggi sono crittografati\n21/12/2026, 19:04 - Luca: Ci sono';
  assert.deepEqual(parseChat(android),[{name:'Anna',text:'Ciao\nseconda riga'},{name:'Luca',text:'Ci sono'}]);
@@ -57,10 +58,24 @@ test('API: consenso, limiti, credito, rate limit e statistiche calcolate',async(
  globalThis.fetch=async(url,options)=>{call=JSON.parse(options.body);return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify({...deepDemoReport,observations:[{title:'Vera',sourceMessageId:2,comment:'Commento'},{title:'Inventata',sourceMessageId:900,comment:'Da scartare'}]})}]}]});};
  const result=await POST(req({chat:demoChat,tone:'pungente',consent:true}));assert.equal(result.status,200);const data=await result.json();assert.equal(data.report.observations.length,1);assert.equal(data.analytics.messages,12);assert.equal('learning' in data,false);assert.equal('culturalConsent' in JSON.parse(call.input),false);assert.match(call.instructions,/Per ogni analisi completata proponi/);assert.equal(call.store,false);assert.equal(call.reasoning.effort,'none');assert.equal(JSON.parse(call.input).computedStatistics.messages,12);assert.ok(call.instructions.includes('voti sono opinioni'));
  const longChat=Array.from({length:2000},(_,i)=>`Anna: Messaggio ${i} con contesto sufficiente e una proposta concreta per uscire questa sera.\nLuca: Ci sono, organizziamoci.`).join('\n');const longResult=await POST(req({chat:longChat,tone:'pungente',consent:true}));assert.equal(longResult.status,200);const longData=await longResult.json();assert.equal(longData.analytics.messages,4000);assert.equal(longData.coverage.sampled,true);assert.ok(JSON.parse(call.input).messages.length<4000);
+ let releaseAi;const phases=[];let phaseReady;const waiting=new Promise(resolve=>{phaseReady=resolve;});
+ globalThis.fetch=()=>new Promise(resolve=>{releaseAi=()=>resolve(Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(deepDemoReport)}]}]}));});
+ const streamed=await POST(req({chat:demoChat,tone:'pungente',consent:true},{Accept:'application/x-ndjson'}));assert.match(streamed.headers.get('content-type'),/ndjson/);
+ let completed=false;const pending=readAnalysisResponse(streamed,p=>{phases.push(p.step);if(p.step===2)phaseReady();}).then(value=>{completed=true;return value;});
+ await waiting;assert.equal(completed,false);assert.deepEqual(phases,[1,2]);releaseAi();const streamedData=await pending;assert.equal(streamedData.analytics.messages,12);assert.deepEqual(phases,[1,2,3,4]);
  globalThis.fetch=async()=>Response.json({status:'incomplete',output:[]});assert.equal((await POST(req({chat:demoChat,tone:'pungente',consent:true}))).status,502);
  globalThis.fetch=async()=>Response.json({error:{code:'credit_balance_exhausted',type:'insufficient_quota'}},{status:429});assert.equal((await POST(req({chat:demoChat,tone:'pungente',consent:true}))).status,402);
+ const failedPhases=[];await assert.rejects(()=>POST(req({chat:demoChat,tone:'pungente',consent:true},{Accept:'application/x-ndjson'})).then(response=>readAnalysisResponse(response,p=>failedPhases.push(p.step))),/credito API/);assert.deepEqual(failedPhases,[1,2]);
  globalThis.fetch=async()=>Response.json({error:{code:'rate_limit_exceeded'}},{status:429});assert.equal((await POST(req({chat:demoChat,tone:'pungente',consent:true}))).status,429);
  }finally{if(oldKey===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldKey;globalThis.fetch=oldFetch;}
+});
+test('Avanzamento: frame divisi tra blocchi UTF-8, risposte JSON e interruzioni',async()=>{
+ const payload={report:'Testo con accenti e 🌶️'},events=[{type:'progress',step:2,message:'È in corso 🌶️'},{type:'result',data:payload}];const bytes=new TextEncoder().encode(events.map(e=>JSON.stringify(e)).join('\n'));
+ const stream=new ReadableStream({start(controller){for(let i=0;i<bytes.length;i+=3)controller.enqueue(bytes.slice(i,i+3));controller.close();}}),phases=[];
+ assert.deepEqual(await readAnalysisResponse(new Response(stream,{headers:{'Content-Type':'application/x-ndjson'}}),p=>phases.push(p)),payload);assert.equal(phases[0].message,'È in corso 🌶️');
+ assert.deepEqual(await readAnalysisResponse(Response.json(payload),()=>{}),payload);
+ await assert.rejects(()=>readAnalysisResponse(new Response('{"type":"progress","step":1,"message":"In corso"}',{headers:{'Content-Type':'application/x-ndjson'}}),()=>{}),/interrotto/);
+ await assert.rejects(()=>readAnalysisResponse(Response.json({error:'Servizio non disponibile.'},{status:503}),()=>{}),/Servizio non disponibile/);
 });
 
 test('Contesto: prospettiva del lettore e tipo di rapporto devono essere validi',()=>{
