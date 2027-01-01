@@ -18,7 +18,8 @@
     "test:pdf": "esbuild tests/pdf-smoke.mjs --bundle --platform=node --packages=external --format=esm --outfile=.sites-runtime/pdf-smoke.mjs && node .sites-runtime/pdf-smoke.mjs",
     "test:learning": "esbuild tests/learning.test.mjs --bundle --platform=node --format=esm --external:cloudflare:workers --outfile=.sites-runtime/learning.test.mjs && node --test .sites-runtime/learning.test.mjs",
     "test:admin": "esbuild tests/admin-culture.test.mjs --bundle --platform=node --format=esm --external:cloudflare:workers --outfile=.sites-runtime/admin-culture.test.mjs && node --test .sites-runtime/admin-culture.test.mjs tests/admin-worker.test.mjs",
-    "test:beta": "esbuild tests/beta.test.mjs --bundle --platform=node --format=esm --external:cloudflare:workers --outfile=.sites-runtime/beta.test.mjs && node --test .sites-runtime/beta.test.mjs tests/beta-worker.test.mjs"
+    "test:beta": "esbuild tests/beta.test.mjs --bundle --platform=node --format=esm --external:cloudflare:workers --outfile=.sites-runtime/beta.test.mjs && node --test .sites-runtime/beta.test.mjs tests/beta-worker.test.mjs",
+    "test:consent": "esbuild tests/consent.test.mjs --bundle --platform=node --format=esm --outfile=.sites-runtime/consent.test.mjs && node --test .sites-runtime/consent.test.mjs"
   },
   "dependencies": {
     "@noble/hashes": "2.5.1",
@@ -29,6 +30,7 @@
     "next-themes": "^0.4.6",
     "react": "19.2.6",
     "react-dom": "19.2.6",
+    "vanilla-cookieconsent": "3.3.1",
     "zod": "^3.25.76"
   },
   "devDependencies": {

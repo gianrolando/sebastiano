@@ -1,3 +1,5 @@
+import type {Metadata} from 'next';
+export const metadata:Metadata={alternates:{canonical:'https://dilloasebastiano.it/'}};
 import {Brand} from '../components/site-shell';
 import {PUBLICATION_NAME} from '../lib/site';
 const scenes=[

@@ -114,6 +114,16 @@ Una richiesta valida e confermata riserva atomicamente un posto prima della chia
 
 Verifiche: `npm run test:beta` include richieste parallele e un test con Workers e D1 sull’ultimo posto disponibile.
 
-### Tag Google condiviso
+### Privacy, cookie e tag Google condiviso
 
-Il tag `GTM-KND768L4` è inserito una sola volta nel `<head>` del layout radice `app/layout.tsx`, con inizializzazione di `dataLayer` e `gtag` secondo lo snippet fornito. Tutte le pagine attuali e future ereditano il layout: non aggiungere altre copie nelle singole pagine.
+CookieConsent 3.3.1 (orestbida/cookieconsent, MIT) è incluso localmente. Il componente condiviso avvia GTM-KND768L4 soltanto dopo consenso Analytics (basic consent mode); nessuno script Google è nel markup iniziale. Pubblicità e Google Signals restano disattivati. Rifiuto e accettazione hanno pari rilievo. La scelta dura 183 giorni, condivisa fra dominio principale e www. Il link Preferenze cookie è nel footer di ogni pagina. La revoca pulisce i cookie GA e ricarica per scaricare gli script già eseguiti: l’interfaccia avvisa di salvare prima il report.
+
+Privacy e Cookie policy hanno pagine separate `/privacy-policy` e `/cookie-policy`, con titolare, flusso API OpenAI store:false, memoria generale e valutazioni, quota beta e durate effettive. Non dichiarano conservazione zero presso i fornitori, né una scadenza automatica per i record senza TTL. La conferma AI nel caricamento è indipendente dai cookie. Ogni nuova pagina eredita banner e footer dal layout. Non aggiungere copie del tag Google nelle singole pagine e non inviare chat o report al dataLayer.
+
+La configurazione del contenitore Google e della proprietà Analytics resta esterna al repository: verificare lì conservazione dati, eventi automatici ed eventuali modifiche ai tag. Se cambiano finalità o fornitori aggiornare le informative e la revisione del consenso.
+
+### Anteprima social
+
+Il layout condiviso espone Open Graph e Twitter Card con immagine pubblica JPEG 1200×630 `/sebastiano-social.jpg`, titolo e descrizione. La home ha URL canonico assoluto; le informative hanno URL propri. WhatsApp può mantenere una cache delle anteprime già generate. Non usare il report né nomi dei partecipanti nei metadati social.
+
+Verifiche consenso: `npm run test:consent` controlla blocco preventivo, caricamento singolo dopo accettazione, revoca e pulizia dei cookie senza cancellare quelli tecnici.

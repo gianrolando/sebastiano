@@ -1,0 +1,4 @@
+import type {ReactNode} from 'react';
+export const policyDate='1 gennaio 2027';
+export function Controller(){return <p><strong>Università Popolare per lo Sport e il Terzo Settore a.s.d. a.p.s.</strong><br/>Via Vincenzo Gemito n.105, Caserta, Italia.<br/>Email: <a href="mailto:sebastiano@dilloasebastiano.it">sebastiano@dilloasebastiano.it</a>.</p>}
+export function LegalPage({title,intro,children}:{title:string;intro:string;children:ReactNode}){return <main className="legal-page"><p className="eyebrow">Dillo a Sebastiano · Informative</p><h1>{title}</h1><p className="legal-date">Ultimo aggiornamento: {policyDate}</p><div className="legal-intro">{intro}</div>{children}<p><a href="/privacy-policy">Privacy policy</a> · <a href="/cookie-policy">Cookie policy</a> · <a href="/">Torna al sito</a></p></main>}
