@@ -45,3 +45,6 @@ footer .brand-lockup{--brand-name-size:46px;--brand-epithet-size:21px;--brand-fa
 
 .nav .judgment-cta,.hero-actions .judgment-cta{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:14px 21px;background:var(--coral);color:#fff;border:2px solid #fff;border-radius:0;box-shadow:3px 3px 0 #fff;font-size:15px;font-weight:700;transition:background .15s,transform .15s}.nav .judgment-cta:hover,.hero-actions .judgment-cta:hover{filter:brightness(.94);transform:translate(1px,1px);box-shadow:2px 2px 0 #fff}.nav .judgment-cta:active,.hero-actions .judgment-cta:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #fff}
 @media(max-width:700px){.nav nav .judgment-cta{display:none}}
+
+.landing .button.primary{color:#fff}
+.landing-hero .hero-actions .judgment-cta{font-size:1.25rem}
