@@ -11,6 +11,8 @@ export function adminPrincipal(request:Request,allowlist=process.env.ADMIN_EMAIL
 }
 export function sameOrigin(request:Request){return request.headers.get('origin')===new URL(request.url).origin;}
 export function validPassword(password:unknown):password is string{return typeof password==='string'&&password.length>=14&&password.length<=256;}
+export function normalizeUsername(value:unknown){return typeof value==='string'?value.trim().toLowerCase():'';}
+export function validUsername(value:unknown){return /^[a-z0-9][a-z0-9._-]{2,63}$/.test(normalizeUsername(value));}
 export async function passwordRecord(password:string){
  const salt=crypto.getRandomValues(new Uint8Array(16));const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
  const derived=await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,256);
@@ -36,18 +38,26 @@ export async function revokeSession(request:Request,db:D1Database){const token=c
 export async function sessionAction(request:Request,db:D1Database|null,allowlist?:string){
  const reply=(data:unknown,status=200,extra:Record<string,string>={})=>Response.json(data,{status,headers:{...privateHeaders,...extra}});
  const principal=adminPrincipal(request,allowlist);if(!principal)return reply({error:'Accesso riservato agli amministratori autorizzati.'},403);if(!db)return reply({error:'Archivio tecnico non disponibile.'},503);
- if(request.method==='GET'){const configured=!!await db.prepare("SELECT value FROM admin_config WHERE key = 'password'").first();return reply({configured,authenticated:await authorizedAdmin(request,db,allowlist)});}
+ if(request.method==='GET'){const config=await db.prepare("SELECT value FROM admin_config WHERE key = 'password'").first<{value:string}>();return reply({configured:!!config,usernameConfigured:!!config&&typeof JSON.parse(config.value).usernameHash==='string',authenticated:await authorizedAdmin(request,db,allowlist)});}
  if(!sameOrigin(request)||!request.headers.get('content-type')?.includes('application/json'))return reply({error:'Origine o formato non consentiti.'},403);
  let body;try{body=await readJsonObject(request);}catch(error){return reply({error:'Richiesta non valida.'},error instanceof JsonBodyError?error.status:400);}
  if(body.action==='logout')return reply({saved:true},200,{'Set-Cookie':await revokeSession(request,db)});
  if(!validPassword(body.password))return reply({error:'Usa una password o frase di almeno 14 caratteri, massimo 256.'},400);
+ if(!validUsername(body.username))return reply({error:'Usa un nome utente da 3 a 64 caratteri: lettere, numeri, punti, trattini o underscore.'},400);
  const bucket=await digest(principal+':'+Math.floor(Date.now()/900000));
  await db.batch([db.prepare('DELETE FROM admin_attempts WHERE expires_at < ?').bind(Date.now()),db.prepare('INSERT INTO admin_attempts (bucket, attempts, expires_at) VALUES (?, 1, ?) ON CONFLICT(bucket) DO UPDATE SET attempts = attempts + 1').bind(bucket,Date.now()+900000)]);
  const attempts=await db.prepare('SELECT attempts FROM admin_attempts WHERE bucket = ?').bind(bucket).first<{attempts:number}>();if((attempts?.attempts||0)>10)return reply({error:'Troppi tentativi. Attendi 15 minuti.'},429);
  const config=await db.prepare("SELECT value FROM admin_config WHERE key = 'password'").first<{value:string}>();
  if(body.action==='setup'){
   if(config)return reply({error:'La password amministrativa è già configurata.'},409);
-  const stored=await passwordRecord(body.password);const result=await db.prepare("INSERT INTO admin_config (key, value) VALUES ('password', ?) ON CONFLICT(key) DO NOTHING").bind(stored).run();if(result.meta.changes!==1)return reply({error:'Configurazione già completata. Accedi con la password.'},409);
- }else if(body.action!=='login'||!config||!await verifyPassword(body.password,config.value))return reply({error:'Accesso non riuscito.'},401);
+  const stored=JSON.stringify({...JSON.parse(await passwordRecord(body.password)),usernameHash:await digest(normalizeUsername(body.username))});const result=await db.prepare("INSERT INTO admin_config (key, value) VALUES ('password', ?) ON CONFLICT(key) DO NOTHING").bind(stored).run();if(result.meta.changes!==1)return reply({error:'Configurazione già completata. Accedi con le credenziali.'},409);
+ }else{
+  if(body.action!=='login'||!config)return reply({error:'Accesso non riuscito.'},401);
+  const record=JSON.parse(config.value),usernameHash=await digest(normalizeUsername(body.username));
+  const passwordMatches=await verifyPassword(body.password,config.value);
+  if(!passwordMatches||(record.usernameHash&&record.usernameHash!==usernameHash))return reply({error:'Accesso non riuscito.'},401);
+  // Existing password-only installations choose a username after verifying their password.
+  if(!record.usernameHash){const result=await db.prepare("UPDATE admin_config SET value = ? WHERE key = 'password' AND value = ?").bind(JSON.stringify({...record,usernameHash}),config.value).run();if(result.meta.changes!==1)return reply({error:'Credenziali aggiornate. Riprova ad accedere.'},409);}
+ }
  await db.prepare('DELETE FROM admin_attempts WHERE bucket = ?').bind(bucket).run();return reply({authenticated:true},200,{'Set-Cookie':await createSession(db,principal)});
 }
